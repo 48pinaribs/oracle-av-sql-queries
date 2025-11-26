@@ -1,0 +1,82 @@
+Amaç: Her bölgenin toplam satış tutarını ve toplam satılan ürün sayısını bulmak.
+
+SELECT
+    g.region_name,
+    SUM(f.units) AS total_units,
+    SUM(f.sales) AS total_sales
+FROM
+    av.sales_fact f
+    JOIN av.geography_dim g
+      ON g.state_province_id = f.state_province_id
+GROUP BY
+    g.region_name
+ORDER BY
+    total_sales DESC;
+ 
+
+---------------------------------------------------------------------------------
+
+Amaç: Her yıl, her departmanda ortalama satış tutarını bulmak.
+
+SELECT
+    t.year_name,
+    p.department_name,
+    AVG(f.sales) AS avg_sales
+FROM
+    av.sales_fact f
+    JOIN av.time_dim t
+      ON t.month_id = f.month_id
+    JOIN av.product_dim p
+      ON p.category_id = f.category_id
+GROUP BY
+    t.year_name,
+    p.department_name
+ORDER BY
+    t.year_name,
+    avg_sales DESC;
+
+
+-----------------------------------------------------------------------------------
+
+Amaç: Kategorilerin toplam satış içindeki yüzdelik oranını hesaplamak.
+
+SELECT
+    p.category_name,
+    SUM(f.sales) AS category_sales,
+    ROUND(
+        SUM(f.sales) / SUM(SUM(f.sales)) OVER () * 100,
+        2
+    ) AS percent_of_total
+FROM
+    av.sales_fact f
+    JOIN av.product_dim p
+      ON p.category_id = f.category_id
+GROUP BY
+    p.category_name
+ORDER BY
+    category_sales DESC;
+
+
+--------------------------------------------------------------------------------
+
+Amaç: Her yıl, her bölgede ortalama kaç adet ürün satıldığını bulmak.
+
+SELECT
+    t.year_name,
+    g.region_name,
+    AVG(f.units) AS avg_units
+FROM
+    av.sales_fact f
+    JOIN av.time_dim t
+      ON t.month_id = f.month_id
+    JOIN av.geography_dim g
+      ON g.state_province_id = f.state_province_id
+GROUP BY
+    t.year_name,
+    g.region_name
+ORDER BY
+    t.year_name,
+    avg_units DESC;
+
+------------------------------------------------------------------------------
+

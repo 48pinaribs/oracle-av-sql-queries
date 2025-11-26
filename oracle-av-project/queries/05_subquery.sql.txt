@@ -1,0 +1,77 @@
+------------------------------------------------------------
+-- 1) Scalar Subquery
+-- En çok satış yapan bölgeyi bul
+------------------------------------------------------------
+
+SELECT
+    g.region_name,
+    SUM(f.sales) AS total_sales
+FROM
+    av.sales_fact f
+    JOIN av.geography_dim g
+        ON g.state_province_id = f.state_province_id
+GROUP BY
+    g.region_name
+HAVING
+    SUM(f.sales) = (
+        SELECT MAX(SUM(f2.sales))
+        FROM av.sales_fact f2
+        JOIN av.geography_dim g2
+            ON g2.state_province_id = f2.state_province_id
+        GROUP BY g2.region_name
+    );
+
+
+------------------------------------------------------------
+-- 2) Subquery in WHERE
+-- Ortalama satışın üzerinde satış yapan kategoriler
+------------------------------------------------------------
+
+SELECT
+    p.category_name,
+    SUM(f.sales) AS total_sales
+FROM
+    av.sales_fact f
+    JOIN av.product_dim p
+      ON p.category_id = f.category_id
+GROUP BY
+    p.category_name
+HAVING
+    SUM(f.sales) > (
+        SELECT AVG(SUM(f2.sales))
+        FROM av.sales_fact f2
+        JOIN av.product_dim p2
+            ON p2.category_id = f2.category_id
+        GROUP BY p2.category_name
+    )
+ORDER BY total_sales DESC;
+
+
+------------------------------------------------------------
+-- 3) Subquery with Filtering (Region + Top Category)
+-- Her bölgenin en çok satış yaptığı kategoriyi bul
+------------------------------------------------------------
+
+SELECT
+    region_name,
+    category_name,
+    total_sales
+FROM (
+    SELECT
+        g.region_name,
+        p.category_name,
+        SUM(f.sales) AS total_sales,
+        RANK() OVER (
+            PARTITION BY g.region_name
+            ORDER BY SUM(f.sales) DESC
+        ) AS sales_rank
+    FROM
+        av.sales_fact f
+        JOIN av.geography_dim g ON g.state_province_id = f.state_province_id
+        JOIN av.product_dim p   ON p.category_id       = f.category_id
+    GROUP BY
+        g.region_name,
+        p.category_name
+)
+WHERE sales_rank = 1
+ORDER BY region_name;

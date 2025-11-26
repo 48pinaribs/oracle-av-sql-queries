@@ -1,0 +1,117 @@
+
+-- 1) INNER JOIN
+-- Bölge + kategori bazında toplam satış
+------------------------------------------------------------
+
+SELECT
+    g.region_name,
+    p.category_name,
+    SUM(f.sales) AS total_sales
+FROM
+    av.sales_fact    f
+    INNER JOIN av.geography_dim g ON g.state_province_id = f.state_province_id
+    INNER JOIN av.product_dim   p ON p.category_id       = f.category_id
+GROUP BY
+    g.region_name,
+    p.category_name
+ORDER BY
+    g.region_name,
+    total_sales DESC;
+
+
+------------------------------------------------------------------
+
+-- 2) LEFT JOIN
+-- Tüm kategoriler + varsa satışları,
+-- satış olmayan kategoriler de listelensin
+------------------------------------------------------------
+
+SELECT
+    p.category_name,
+    SUM(f.sales) AS total_sales
+FROM
+    av.product_dim p
+    LEFT JOIN av.sales_fact f
+      ON p.category_id = f.category_id
+GROUP BY
+    p.category_name
+ORDER BY
+    total_sales NULLS LAST;
+
+
+------------------------------------------------------------
+-- 3) RIGHT JOIN
+-- Tüm bölgeler + varsa satışları
+------------------------------------------------------------
+
+SELECT
+    g.region_name,
+    SUM(f.sales) AS total_sales
+FROM
+    av.sales_fact f
+    RIGHT JOIN av.geography_dim g
+      ON g.state_province_id = f.state_province_id
+GROUP BY
+    g.region_name
+ORDER BY
+    total_sales NULLS LAST;
+
+
+------------------------------------------------------------
+-- 4) FULL OUTER JOIN
+-- Ürünler ile satışlar arasında tam dış join
+-- (Hem sadece product_dim'de olup fact'te olmayanları,
+-- hem de sadece fact'te olup product_dim'de olmayanları görmeye yarar)
+------------------------------------------------------------
+
+SELECT
+    p.category_name,
+    f.category_id AS fact_category_id,
+    SUM(f.sales) AS total_sales
+FROM
+    av.product_dim p
+    FULL OUTER JOIN av.sales_fact f
+      ON p.category_id = f.category_id
+GROUP BY
+    p.category_name,
+    f.category_id
+ORDER BY
+    category_name NULLS LAST,
+    fact_category_id;
+
+
+------------------------------------------------------------
+-- 5) SELF JOIN benzeri senaryo:
+-- Aynı bölgedeki iki farklı kategoriyi kıyaslamak
+------------------------------------------------------------
+
+
+WITH category_sales AS (
+    SELECT
+        g.region_name,
+        p.category_name,
+        SUM(f.sales) AS total_sales
+    FROM
+        av.sales_fact    f
+        JOIN av.geography_dim g ON g.state_province_id = f.state_province_id
+        JOIN av.product_dim   p ON p.category_id       = f.category_id
+    GROUP BY
+        g.region_name,
+        p.category_name
+)
+SELECT
+    c1.region_name,
+    c1.category_name  AS category_1,
+    c1.total_sales    AS sales_1,
+    c2.category_name  AS category_2,
+    c2.total_sales    AS sales_2
+FROM
+    category_sales c1
+    JOIN category_sales c2
+      ON c1.region_name = c2.region_name
+     AND c1.category_name < c2.category_name
+ORDER BY
+    c1.region_name,
+    category_1,
+    category_2;
+

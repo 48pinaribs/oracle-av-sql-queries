@@ -1,0 +1,54 @@
+------------------------------------------------------------
+-- 02_rank_ratio.sql
+-- Coğrafya + ürün ilişkisi üzerinde RANK ve RATIO_TO_REPORT
+------------------------------------------------------------
+
+-- 1) Her bölgedeki departmanları satışa göre sırala (RANK)
+
+SELECT
+    region_name,
+    department_name,
+    total_sales,
+    RANK() OVER (
+        PARTITION BY region_name
+        ORDER BY total_sales DESC
+    ) AS dept_rank_in_region
+FROM (
+    SELECT
+        g.region_name,
+        p.department_name,
+        SUM(f.sales) AS total_sales
+    FROM
+        av.sales_fact    f
+        JOIN av.geography_dim g ON g.state_province_id = f.state_province_id
+        JOIN av.product_dim    p ON p.category_id      = f.category_id
+    GROUP BY
+        g.region_name,
+        p.department_name
+);
+
+------------------------------------------------------------
+
+-- 2) Her bölgede kategori satış payı (%) - RATIO_TO_REPORT
+
+SELECT
+    region_name,
+    category_name,
+    total_sales,
+    ROUND(
+        RATIO_TO_REPORT(total_sales) OVER (PARTITION BY region_name) * 100,
+        2
+    ) AS category_percent_in_region
+FROM (
+    SELECT
+        g.region_name,
+        p.category_name,
+        SUM(f.sales) AS total_sales
+    FROM
+        av.sales_fact    f
+        JOIN av.geography_dim g ON g.state_province_id = f.state_province_id
+        JOIN av.product_dim    p ON p.category_id      = f.category_id
+    GROUP BY
+        g.region_name,
+        p.category_name
+);

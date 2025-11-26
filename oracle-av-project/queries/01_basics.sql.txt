@@ -1,0 +1,67 @@
+------------------------------------------------------------
+-- 01_basics.sql
+-- AV (Analytic Views) şemasındaki temel tabloları tanıma
+-- ve basit group by sorguları
+------------------------------------------------------------
+
+-- Zaman boyutundan birkaç satır
+SELECT *
+FROM av.time_dim
+FETCH FIRST 10 ROWS ONLY;
+
+------------------------------------------------------------
+
+-- Ürün boyutundan birkaç satır
+SELECT *
+FROM av.product_dim
+FETCH FIRST 10 ROWS ONLY;
+
+------------------------------------------------------------
+
+-- Coğrafya boyutundan birkaç satır
+SELECT *
+FROM av.geography_dim
+FETCH FIRST 10 ROWS ONLY;
+
+------------------------------------------------------------
+
+-- Satış fact tablosundan birkaç satır
+SELECT *
+FROM av.sales_fact
+FETCH FIRST 10 ROWS ONLY;
+
+------------------------------------------------------------
+-- Yıla göre toplam satış ve toplam adet
+------------------------------------------------------------
+
+SELECT
+    t.year_name,
+    SUM(f.units)  AS total_units,
+    SUM(f.sales)  AS total_sales
+FROM
+    av.sales_fact f
+    JOIN av.time_dim t
+      ON t.month_id = f.month_id
+GROUP BY
+    t.year_name
+ORDER BY
+    t.year_name;
+
+------------------------------------------------------------
+-- Yıl + bölge bazlı toplam satış
+------------------------------------------------------------
+
+SELECT
+    t.year_name,
+    g.region_name,
+    SUM(f.sales) AS total_sales
+FROM
+    av.sales_fact    f
+    JOIN av.time_dim      t ON t.month_id          = f.month_id
+    JOIN av.geography_dim g ON g.state_province_id = f.state_province_id
+GROUP BY
+    t.year_name,
+    g.region_name
+ORDER BY
+    t.year_name,
+    g.region_name;
